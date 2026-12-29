@@ -107,6 +107,7 @@ def main():
         "mask":args.mask,"selected":sorted(selected),"features":features,
         "sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data),"ram_bytes":used_ram,
         "flash_limit":SCHEMA["flash"],"ram_limit":SCHEMA["ram"],
+        "pocsag_rx_experimental":True,
         "codec_included":False,"hardware_tested":False,"stack_checked":True,
         "run_id":os.environ.get("GITHUB_RUN_ID",""),"recipe_commit":os.environ.get("GITHUB_SHA",""),
         "version":"v2.2-pager-"+args.mask,
@@ -114,6 +115,7 @@ def main():
         "codeplug":"FF12/2"
     }
     (out/"manifest.json").write_text(json.dumps(manifest,indent=2))
+    shutil.copy2(ROOT/"pager/README.md",out/"POCSAG.md")
     shutil.copy2(tree/"LICENSE",out/"RADIOFOUNDRY-LICENSE.txt")
     shutil.copy2(source/"upstream/dm32-nxdn-p25/LICENSE",out/"DONOR-GPL-3.0.txt")
     print("Verified native profile:",json.dumps(manifest))

@@ -15,7 +15,7 @@ patch('core/ui/ui_nav.h','SCR_FF_TG, SCR_COUNT','SCR_FF_TG, SCR_FF_PAGER, SCR_CO
 def menu(a,b):patch('core/ui/ui_menus.c',a,b)
 menu('static uint16_t tools_count(void)', '#include "ui.inc"\nstatic uint16_t original_tools_count(void)')
 menu('static const char *tools_hint(void)','static uint16_t tools_count(void){return original_tools_count()+1u;}\nstatic const char *tools_hint(void)')
-for symbol,args,action in [('tools_item','uint16_t row, ui_item_t *it','str_copy(it->label,sizeof it->label,"POCSAG RX");'),('tools_select','uint16_t row, bool hold','ui_push(SCR_FF_PAGER,0);')]:
+for symbol,args,action in [('tools_item','uint16_t row, ui_item_t *it','str_copy(it->label,sizeof it->label,"POCSAG RX");item_num(it,(uint16_t)(row+1u));'),('tools_select','uint16_t row, bool hold','ui_push(SCR_FF_PAGER,0);')]:
  a='static void '+symbol+'('+args+')\n{'
  menu(a,a+'\n if(row==original_tools_count()){'+action+'return;}')
 menu('[SCR_FF_TG] = &ff_tg_screen,','[SCR_FF_PAGER] = &pg_screen, [SCR_FF_TG] = &ff_tg_screen,')
@@ -30,3 +30,5 @@ patch(fm,'tail = (uint16_t)(t + n);','''tail = (uint16_t)(t + n);
  else if(n)ff_pager_feed(buf,n);''')
 subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-I'+str(ui),str(here/'test.c'),str(source/'firmware/signals/pocsag.c'),'-o',str(root/'build/pcmTest')],check=True)
 subprocess.run([str(root/'build/pcmTest')],check=True)
+subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-I'+str(ui),str(here/'screen_test.c'),'-o',str(root/'build/pagerScreenTest')],check=True)
+subprocess.run([str(root/'build/pagerScreenTest')],check=True)

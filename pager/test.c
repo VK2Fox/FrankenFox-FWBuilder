@@ -38,5 +38,14 @@ int main(void){
   send32(0xaaaaaaaa);send32(0x7cd215d8);send32(word(20));payload("12345",4);send32(0x7a89c197);send32(0x7a89c197);
   assert(!strcmp(p.last.text,"12345"));
  }
+ /* Cross two batch boundaries, then terminate with idle. */
+ pager_reset(&p,1200,false);
+ for(unsigned i=0;i<32;i++)pager_bit(&p,(0x7cd215d8u>>(31-i))&1);
+ for(unsigned i=0;i<40;i++){
+  if(i && i%16==0)for(unsigned j=0;j<32;j++)pager_bit(&p,(0x7cd215d8u>>(31-j))&1);
+  uint32_t w=i==0?word(7):i==39?0x7a89c197u:word(0x1fffff);
+  for(unsigned j=0;j<32;j++)pager_bit(&p,(w>>(31-j))&1);
+ }
+ assert(p.count==1 && p.last.clipped && !p.last.bad && p.last.len==96 && !p.last.text[96]);
  puts("POCSAG synthetic PCM, polarity, timing, numeric, alpha and error tests passed");
 }
