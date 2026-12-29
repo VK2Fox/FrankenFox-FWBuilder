@@ -7,6 +7,8 @@ In HamHub Engineering, select the optional features and copy the 14-digit config
 
 The workflow checks dependencies, pinned source, native regressions, linker RAM, flash size, stack usage, resolved flags and matching simulator. Artifacts expire after two days. No production releases are changed.
 
-For automatic submission from HamHub, its server-side FF_BUILDER_GITHUB_TOKEN must be a fine-grained GitHub credential scoped to this repository, with Actions read/write and metadata read. Do not commit or share the token. The existing Engineering authentication remains in force. Users without repository write access must use the authenticated HamHub API; a public GitHub repository alone does not grant workflow dispatch permissions.
+For automatic submission from HamHub, its server-side FF_FWBUILDER_GITHUB_TOKEN must be a fine-grained GitHub credential scoped to this repository, with Actions read/write and metadata read. Do not commit or share the token. The existing Engineering authentication remains in force. Users without repository write access must use the authenticated HamHub API; a public GitHub repository alone does not grant workflow dispatch permissions.
 
 Source baseline is deliberately unchanged from the existing modular prototype (v1.9, not the v1.9.1 standard live firmware). The schema must remain synchronized with HamHub until a versioned integration replaces the mirrored schema.
+
+See [extended module engineering plan](docs/extended-modules.md) for the v2.1 branch. The current live 14-bit schema is unchanged on main.

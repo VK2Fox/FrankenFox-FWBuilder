@@ -11,7 +11,8 @@ class Masks(unittest.TestCase):
         n = len(builder.SCHEMA["options"])
         for i in range(2**n):
             mask = format(i, f"0{n}b")
-            invalid = (mask[2] == "1" and mask[1] == "0") or (mask[8] == "1" and mask[7] == "0")
+            selected_ids = {o["id"] for o, bit in zip(builder.SCHEMA["options"], mask) if bit == "1"}
+            invalid = any(o["id"] in selected_ids and not set(o.get("requires", [])).issubset(selected_ids) for o in builder.SCHEMA["options"])
             if invalid:
                 with self.assertRaises(ValueError):
                     builder.resolve(mask)
@@ -24,7 +25,7 @@ class Masks(unittest.TestCase):
                     for flag in option["flags"]:
                         self.assertEqual(flags[flag], "y" if bit == "1" else "n")
     def test_reject_invalid(self):
-        for mask in ("", "0"*15, "1;"+"0"*12, "0"*13):
+        for mask in ("", "0"*17, "1;"+"0"*14, "0"*15):
             with self.assertRaises(ValueError):
                 builder.resolve(mask)
 if __name__ == "__main__":

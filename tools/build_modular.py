@@ -22,8 +22,10 @@ def resolve(mask):
         if o["id"] in selected and not set(o.get("requires", [])).issubset(selected):
             raise ValueError("Missing dependency for " + o["id"])
     flags = {f: bit == "1" for o, bit in zip(options, mask) for f in o["flags"]}
-    flags.update({f: False for f in ("NET_HTTP","SFR","SATELLITE_TLE","CW","AIR_RAW")})
+    flags.update({f: False for f in ("NET_HTTP","SFR","CW","AIR_RAW")})
     flags.update(FM=True, DMR=True)
+    if "satellite" in selected:
+        flags["DEBUGLINK"] = True
     return selected, {k: "y" if v else "n" for k, v in flags.items()}
 
 def main():
@@ -53,6 +55,25 @@ def main():
     finally:
         prep.unlink(missing_ok=True)
     tree = source / "build/v19-engineering-source"
+    # Gate the existing donor nearby-channel UI independently of APRS.
+    # Exact markers ensure upstream edits cannot silently drop this option.
+    def replace_once(path, old, new, count=1):
+        p = tree / path
+        text = p.read_text()
+        if text.count(old) != count:
+            raise RuntimeError(f"Unexpected marker in {path}: {old}")
+        p.write_text(text.replace(old, new))
+    replace_once("config/features.mk", "CONFIG_SATELLITE_TLE ?= n", "CONFIG_SATELLITE_TLE ?= n\nCONFIG_FF_NEARBY ?= n")
+    replace_once("config/features.mk", "FEATURES += SATELLITE_TLE", "FEATURES += SATELLITE_TLE FF_NEARBY")
+    replace_once("core/config.h", "#ifndef CONFIG_SATELLITE_TLE", "#ifndef CONFIG_FF_NEARBY\n#define CONFIG_FF_NEARBY 0\n#endif\n#if CONFIG_FF_NEARBY && (!CONFIG_GPS || !CONFIG_APRS_RX)\n#error FF_NEARBY requires GPS and APRS RX\n#endif\n#ifndef CONFIG_SATELLITE_TLE")
+    replace_once("core/ui/ui_menus.c", "#if CONFIG_GPS && CONFIG_APRS_RX", "#if CONFIG_GPS && CONFIG_APRS_RX && CONFIG_FF_NEARBY", 3)
+    replace_once("core/hostlink/build_info.c", '#if CONFIG_SATELLITE_TLE\n\t"SATELLITE_TLE,"', '#if CONFIG_FF_NEARBY\n\t"FF_NEARBY,"\n#endif\n#if CONFIG_SATELLITE_TLE\n\t"SATELLITE_TLE,"')
+    # Synthetic POCSAG bit-stream decoding is a host-only test, not RF support.
+    subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", str(source/"tests/test_pocsag.c"), str(source/"firmware/signals/pocsag.c"), "-o", str(tree/"build/ffPocsagTest")], check=True)
+    subprocess.run([str(tree/"build/ffPocsagTest")], check=True)
+    if "satellite" in selected:
+        subprocess.run(["make", "-C", str(tree/"tests/host"), "-j2", "run-satellite"], check=True)
+        subprocess.run([sys.executable, "satelliteTleTest.py"], cwd=tree/"tests/host", check=True)
     tool = tree / "tools/docker/csky-toolchain/run.sh"
     cmd = [str(tool),"make","BOARD=dm32",*[f"CONFIG_{k}={v}" for k,v in flags.items()]]
     proc = subprocess.Popen([*cmd,"-j2","all","stack-check"],cwd=tree,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -80,13 +101,13 @@ def main():
     (out/"firmware.bin").write_bytes(data)
     (out/"resolved-features.json").write_text(json.dumps(features,indent=2))
     manifest = {
-        "format":"frankenfox-modular-v1","board":"dm32","source_commit":SCHEMA["source"],
+        "format":"frankenfox-modular-v2","board":"dm32","source_commit":SCHEMA["source"],
         "mask":args.mask,"selected":sorted(selected),"features":features,
         "sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data),"ram_bytes":used_ram,
         "flash_limit":SCHEMA["flash"],"ram_limit":SCHEMA["ram"],
         "codec_included":False,"hardware_tested":False,"stack_checked":True,
         "run_id":os.environ.get("GITHUB_RUN_ID",""),"recipe_commit":os.environ.get("GITHUB_SHA",""),
-        "version":"v2.0-eng-"+args.mask,
+        "version":"v2.1-eng-"+args.mask,
         "corresponding_source":"https://github.com/VK2Fox/FrankenFox/releases/tag/v1.9",
         "codeplug":"FF12/2"
     }
@@ -100,7 +121,7 @@ def main():
     # Propagate the optional receive-mode switches omitted by the original full-profile simulator.
     old='"SIG_TONES","DSTAR_TX_EQ")'
     if sim_code.count(old)!=1: raise RuntimeError("Simulator switch marker changed")
-    sim_script.write_text(sim_code.replace(old,'"SIG_TONES","DSTAR_TX_EQ","AM_RX","BCAST_FM","APRS_AFSK","APRS_DMR","APRS_RX","APRS_IGATE","GPS_SKY","GPS_UTM")'))
+    sim_script.write_text(sim_code.replace(old,'"SIG_TONES","DSTAR_TX_EQ","AM_RX","BCAST_FM","APRS_AFSK","APRS_DMR","APRS_RX","APRS_IGATE","GPS_SKY","GPS_UTM","FF_NEARBY")'))
     try:
         subprocess.run([sys.executable,str(sim_script),str(tree),
                         str(out/"simulator"),str(out/"resolved-features.json"),SCHEMA["source"]],cwd=source,check=True)

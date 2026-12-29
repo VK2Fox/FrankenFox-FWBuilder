@@ -1,8 +1,8 @@
-name: FrankenFox modular engineering build
-run-name: FF modular ${{ inputs.mask || '00000000000000' }}
+name: FrankenFox extended module engineering build
+run-name: FF modular ${{ inputs.mask || '0000000110000011' }}
 on:
   push:
-    branches: [main]
+    branches: [development/extended-modules]
     paths:
       - '.github/workflows/modular-firmware.yml'
       - 'tools/build_modular.py'
@@ -10,22 +10,22 @@ on:
   workflow_dispatch:
     inputs:
       mask:
-        description: "14-digit bit mask from HamHub Engineering firmware builder"
+        description: "16-digit engineering bit mask from HamHub Engineering firmware builder"
         required: true
         type: string
-        default: "00000000000000"
+        default: "0000000110000011"
 permissions:
   contents: read
 concurrency:
-  group: frankenfox-modular-${{ inputs.mask || '00000000000000' }}
+  group: frankenfox-modular-${{ inputs.mask || '0000000110000011' }}
   cancel-in-progress: false
 jobs:
   native:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/development/extended-modules'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      FF_MASK: ${{ inputs.mask || '00000000000000' }}
+      FF_MASK: ${{ inputs.mask || '0000000110000011' }}
     steps:
       - uses: actions/checkout@v4
       - name: Validate all mask combinations
@@ -48,7 +48,7 @@ jobs:
         run: python3 tools/build_modular.py --source firmware-src --mask "$FF_MASK" --out modular-result
       - uses: actions/upload-artifact@v4
         with:
-          name: FF-modular-${{ env.FF_MASK }}
+          name: FF-extended-${{ env.FF_MASK }}
           path: modular-result/
           if-no-files-found: error
           retention-days: 2
