@@ -1,0 +1,54 @@
+name: FrankenFox modular engineering build
+run-name: FF modular ${{ inputs.mask || '00000000000000' }}
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/modular-firmware.yml'
+      - 'tools/build_modular.py'
+      - 'schema.json'
+  workflow_dispatch:
+    inputs:
+      mask:
+        description: "14-digit bit mask from HamHub Engineering firmware builder"
+        required: true
+        type: string
+        default: "00000000000000"
+permissions:
+  contents: read
+concurrency:
+  group: frankenfox-modular-${{ inputs.mask || '00000000000000' }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      FF_MASK: ${{ inputs.mask || '00000000000000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate all mask combinations
+        run: python3 -m unittest discover -s tests
+      - name: Validate mask before using runner resources
+        run: python3 tools/build_modular.py --source firmware-src --mask "$FF_MASK" --out modular-result --validate-only
+      - uses: actions/checkout@v4
+        with:
+          repository: VK2Fox/FrankenFox
+          ref: a08ed7f2426bf6df9a24b9f11f7a61a74389175e
+          path: firmware-src
+          persist-credentials: false
+      - name: Prepare pinned donor
+        working-directory: firmware-src
+        run: git submodule update --init upstream/dm32-nxdn-p25
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+      - name: Native compiler, regression, stack, size, and simulator gates
+        run: python3 tools/build_modular.py --source firmware-src --mask "$FF_MASK" --out modular-result
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FF-modular-${{ env.FF_MASK }}
+          path: modular-result/
+          if-no-files-found: error
+          retention-days: 2
