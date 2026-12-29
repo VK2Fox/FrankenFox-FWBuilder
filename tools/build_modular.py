@@ -36,6 +36,7 @@ def main():
     parser.add_argument("--validate-only", action="store_true")
     args = parser.parse_args()
     selected, flags = resolve(args.mask)
+    if flags["APRS_RX"] != "y": raise ValueError("POCSAG bench needs APRS RX")
     if args.validate_only:
         print(json.dumps(flags, sort_keys=True)); return
     source = args.source.resolve()
@@ -74,6 +75,7 @@ def main():
     if "satellite" in selected:
         subprocess.run(["make", "-C", str(tree/"tests/host"), "-j2", "run-satellite"], check=True)
         subprocess.run([sys.executable, "satelliteTleTest.py"], cwd=tree/"tests/host", check=True)
+    subprocess.run([sys.executable,str(ROOT/"pager/install.py"),str(tree),str(source)],check=True)
     tool = tree / "tools/docker/csky-toolchain/run.sh"
     cmd = [str(tool),"make","BOARD=dm32",*[f"CONFIG_{k}={v}" for k,v in flags.items()]]
     proc = subprocess.Popen([*cmd,"-j2","all","stack-check"],cwd=tree,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -101,13 +103,13 @@ def main():
     (out/"firmware.bin").write_bytes(data)
     (out/"resolved-features.json").write_text(json.dumps(features,indent=2))
     manifest = {
-        "format":"frankenfox-modular-v2","board":"dm32","source_commit":SCHEMA["source"],
+        "format":"frankenfox-pager-bench-v1","board":"dm32","source_commit":SCHEMA["source"],
         "mask":args.mask,"selected":sorted(selected),"features":features,
         "sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data),"ram_bytes":used_ram,
         "flash_limit":SCHEMA["flash"],"ram_limit":SCHEMA["ram"],
         "codec_included":False,"hardware_tested":False,"stack_checked":True,
         "run_id":os.environ.get("GITHUB_RUN_ID",""),"recipe_commit":os.environ.get("GITHUB_SHA",""),
-        "version":"v2.1-eng-"+args.mask,
+        "version":"v2.2-pager-"+args.mask,
         "corresponding_source":"https://github.com/VK2Fox/FrankenFox/releases/tag/v1.9",
         "codeplug":"FF12/2"
     }
@@ -139,3 +141,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

@@ -1,31 +1,32 @@
-name: FrankenFox extended module engineering build
-run-name: FF modular ${{ inputs.mask || '0000000110000011' }}
+name: FrankenFox POCSAG RX engineering build
+run-name: FF pager ${{ inputs.mask || '0000000110000000' }}
 on:
   push:
-    branches: [development/extended-modules]
+    branches: [development/pocsag-rx]
     paths:
       - '.github/workflows/modular-firmware.yml'
       - 'tools/build_modular.py'
       - 'schema.json'
+      - 'pager/**'
   workflow_dispatch:
     inputs:
       mask:
         description: "16-digit engineering bit mask from HamHub Engineering firmware builder"
         required: true
         type: string
-        default: "0000000110000011"
+        default: "0000000110000000"
 permissions:
   contents: read
 concurrency:
-  group: frankenfox-modular-${{ inputs.mask || '0000000110000011' }}
+  group: frankenfox-pager-${{ inputs.mask || '0000000110000000' }}
   cancel-in-progress: false
 jobs:
   native:
-    if: github.ref == 'refs/heads/development/extended-modules'
+    if: github.ref == 'refs/heads/development/pocsag-rx'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      FF_MASK: ${{ inputs.mask || '0000000110000011' }}
+      FF_MASK: ${{ inputs.mask || '0000000110000000' }}
     steps:
       - uses: actions/checkout@v4
       - name: Validate all mask combinations
@@ -48,7 +49,8 @@ jobs:
         run: python3 tools/build_modular.py --source firmware-src --mask "$FF_MASK" --out modular-result
       - uses: actions/upload-artifact@v4
         with:
-          name: FF-extended-${{ env.FF_MASK }}
+          name: FF-pager-${{ env.FF_MASK }}
           path: modular-result/
           if-no-files-found: error
           retention-days: 2
+
