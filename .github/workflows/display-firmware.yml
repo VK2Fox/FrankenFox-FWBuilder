@@ -1,0 +1,66 @@
+name: FrankenFox Display Studio native theme build
+run-name: FF display ${{ inputs.mask || '0000000000000000' }} ${{ inputs.display || '19120bfff1d7ffc15cd4bc9938271a8e63381' }}
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/display-firmware.yml'
+      - 'tools/ff_display_theme.py'
+      - 'tools/build_display.py'
+      - 'tests/test_display_theme.py'
+  workflow_dispatch:
+    inputs:
+      mask:
+        description: "16-bit engineering feature mask from HamHub"
+        required: true
+        type: string
+        default: "0000000000000000"
+      display:
+        description: "37-character validated Display Studio theme ID"
+        required: true
+        type: string
+        default: "19120bfff1d7ffc15cd4bc9938271a8e63381"
+permissions:
+  contents: read
+concurrency:
+  group: ff-display-${{ inputs.mask || '0000000000000000' }}-${{ inputs.display || '19120bfff1d7ffc15cd4bc9938271a8e63381' }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      FF_MASK: ${{ inputs.mask || '0000000000000000' }}
+      FF_DISPLAY: ${{ inputs.display || '19120bfff1d7ffc15cd4bc9938271a8e63381' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Display validation regressions
+        run: python3 -m unittest discover -s tests -p test_display_theme.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 689f5a0e3ea1b7f3aefaacfaa8b03ea194e37bc4
+          path: recipe
+          persist-credentials: false
+      - name: Validate mask and display palette
+        run: python3 tools/build_display.py --recipe recipe --source firmware-src --mask "$FF_MASK" --display "$FF_DISPLAY" --out display-result --validate-only
+      - uses: actions/checkout@v4
+        with:
+          repository: VK2Fox/FrankenFox
+          ref: a08ed7f2426bf6df9a24b9f11f7a61a74389175e
+          path: firmware-src
+          persist-credentials: false
+      - name: Prepare pinned donor
+        working-directory: firmware-src
+        run: git submodule update --init upstream/dm32-nxdn-p25
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+      - name: Native themed firmware and matching simulator
+        run: python3 tools/build_display.py --recipe recipe --source firmware-src --mask "$FF_MASK" --display "$FF_DISPLAY" --out display-result
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FF-display-${{ env.FF_MASK }}-${{ env.FF_DISPLAY }}
+          path: display-result/
+          if-no-files-found: error
+          retention-days: 2
