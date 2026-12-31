@@ -1,0 +1,230 @@
+{
+  "version": 3,
+  "source": "358dc065c6b635b07acb037a8ce42beeab40196e",
+  "board": "dm32",
+  "flash": 901120,
+  "ram": 211456,
+  "options": [
+    {
+      "id": "dmr-trunk",
+      "label": "DMR Tier III",
+      "group": "Digital modes",
+      "flags": [
+        "DMR_TRUNK"
+      ]
+    },
+    {
+      "id": "p25",
+      "label": "P25 Phase I",
+      "group": "Digital modes",
+      "flags": [
+        "P25"
+      ]
+    },
+    {
+      "id": "p25-trunk",
+      "label": "P25 Phase I trunking",
+      "group": "Digital modes",
+      "flags": [
+        "P25_TRUNK"
+      ],
+      "requires": [
+        "p25"
+      ]
+    },
+    {
+      "id": "nxdn",
+      "label": "NXDN",
+      "group": "Digital modes",
+      "flags": [
+        "NXDN"
+      ]
+    },
+    {
+      "id": "ysf",
+      "label": "YSF",
+      "group": "Digital modes",
+      "flags": [
+        "YSF"
+      ]
+    },
+    {
+      "id": "m17",
+      "label": "M17",
+      "group": "Digital modes",
+      "flags": [
+        "M17"
+      ]
+    },
+    {
+      "id": "dstar",
+      "label": "D-STAR",
+      "group": "Digital modes",
+      "flags": [
+        "DSTAR"
+      ]
+    },
+    {
+      "id": "gps",
+      "label": "GPS",
+      "group": "Radio applications",
+      "flags": [
+        "GPS"
+      ]
+    },
+    {
+      "id": "aprs",
+      "label": "APRS (AFSK, DMR, RX and iGate)",
+      "group": "Radio applications",
+      "flags": [
+        "APRS",
+        "APRS_AFSK",
+        "APRS_DMR",
+        "APRS_RX",
+        "APRS_IGATE"
+      ],
+      "requires": [
+        "gps"
+      ]
+    },
+    {
+      "id": "mdc",
+      "label": "MDC-1200",
+      "group": "Radio applications",
+      "flags": [
+        "MDC1200"
+      ]
+    },
+    {
+      "id": "signal",
+      "label": "Fox hunt, swept RSSI and monitor scan",
+      "group": "Radio applications",
+      "flags": [
+        "RSSI_GRAPH",
+        "MONITOR_SCAN"
+      ]
+    },
+    {
+      "id": "hotspot",
+      "label": "Hotspot mode",
+      "group": "Advanced functions",
+      "flags": [
+        "HOTSPOT"
+      ]
+    },
+    {
+      "id": "am",
+      "label": "AM airband reception",
+      "group": "Advanced functions",
+      "flags": [
+        "AM_RX"
+      ]
+    },
+    {
+      "id": "broadcast",
+      "label": "Broadcast FM reception",
+      "group": "Advanced functions",
+      "flags": [
+        "BCAST_FM"
+      ]
+    },
+    {
+      "id": "satellite",
+      "label": "Satellite tracker (TLE, pass prediction and Doppler)",
+      "group": "Radio applications",
+      "flags": [
+        "SATELLITE_TLE"
+      ],
+      "requires": [
+        "gps"
+      ]
+    },
+    {
+      "id": "nearby",
+      "label": "GPS repeater finder (located codeplug channels)",
+      "group": "Radio applications",
+      "flags": [
+        "FF_NEARBY"
+      ],
+      "requires": [
+        "gps",
+        "aprs"
+      ]
+    }
+  ],
+  "presets": {
+    "Essential": [],
+    "Digital": [
+      "dmr-trunk",
+      "p25",
+      "p25-trunk",
+      "nxdn",
+      "ysf",
+      "m17",
+      "dstar",
+      "gps",
+      "hotspot"
+    ],
+    "Scanner": [
+      "dmr-trunk",
+      "p25",
+      "p25-trunk",
+      "nxdn",
+      "signal",
+      "am"
+    ],
+    "APRS": [
+      "gps",
+      "aprs",
+      "signal"
+    ],
+    "Hotspot": [
+      "dmr-trunk",
+      "ysf",
+      "m17",
+      "hotspot"
+    ],
+    "GPS and satellite": [
+      "gps",
+      "aprs",
+      "satellite",
+      "nearby"
+    ],
+    "Full v1.9.1 features": [
+      "dmr-trunk",
+      "p25",
+      "p25-trunk",
+      "nxdn",
+      "ysf",
+      "m17",
+      "dstar",
+      "gps",
+      "aprs",
+      "mdc",
+      "signal",
+      "hotspot",
+      "am",
+      "broadcast"
+    ]
+  },
+  "mandatory": [
+    "FM and DMR Tier II",
+    "Programming cable CPS and recovery",
+    "v1.9.1 rotary talkgroup selection (independent bank and matching codeplug groups)",
+    "Separate contact and talkgroup banks",
+    "Codeplug and settings compatibility",
+    "Scan, dual watch and watchdog"
+  ],
+  "unavailable": [
+    "P25 Phase II",
+    "dPMR",
+    "TETRA",
+    "APRS street maps",
+    "POCSAG RF decoder",
+    "Quick Call II"
+  ],
+  "experimental": [
+    "satellite",
+    "nearby"
+  ]
+}

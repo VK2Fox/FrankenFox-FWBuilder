@@ -1,0 +1,77 @@
+name: FrankenFox v1.9.1-based modular engineering builds
+run-name: FF v191 ${{ github.event_name == 'push' && 'presets' || inputs.mask }}${{ inputs.display && format(' {0}', inputs.display) || '' }}
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/modular-v191.yml'
+      - 'schema-v191.json'
+      - 'tools/build_v191_modular.py'
+      - 'tests/test_v191_modular.py'
+  workflow_dispatch:
+    inputs:
+      mask:
+        description: "14- or 16-bit feature mask from HamHub Engineering"
+        required: true
+        type: string
+        default: "00000000000000"
+      display:
+        description: "Optional 37-character Display Studio theme ID (16-bit mask)"
+        required: false
+        type: string
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: ff-v191-${{ github.event_name == 'push' && 'presets' || inputs.mask }}-${{ inputs.display || 'default' }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(github.event_name == 'push' && '["essential","digital","gps-satellite","display"]' || '["custom"]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      FF_PROFILE: ${{ matrix.profile }}
+      INPUT_MASK: ${{ inputs.mask }}
+      INPUT_DISPLAY: ${{ inputs.display }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate feature configuration
+        shell: bash
+        run: |
+          case "$FF_PROFILE" in
+            essential) MASK=00000000000000; THEME=;;
+            digital) MASK=11111111000100; THEME=;;
+            gps-satellite) MASK=0000000110000011; THEME=;;
+            display) MASK=0000000000000000; THEME=19120bfff1d7ffc15cd4bc9938271a8e63381;;
+            custom) MASK="$INPUT_MASK"; THEME="$INPUT_DISPLAY";;
+            *) exit 1;;
+          esac
+          python3 -m unittest discover -s tests -p test_v191_modular.py
+          python3 tools/build_v191_modular.py --source firmware-src --mask "$MASK" --display "$THEME" --out modular-result --validate-only
+          if [ -n "$THEME" ]; then ARTIFACT="FF-v191-display-$MASK-$THEME"; else ARTIFACT="FF-v191-modular-$MASK"; fi
+          printf 'FF_MASK=%s\nFF_DISPLAY=%s\nFF_ARTIFACT=%s\n' "$MASK" "$THEME" "$ARTIFACT" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          repository: VK2Fox/FrankenFox
+          ref: 358dc065c6b635b07acb037a8ce42beeab40196e
+          path: firmware-src
+          persist-credentials: false
+      - name: Prepare pinned donor
+        working-directory: firmware-src
+        run: git submodule update --init upstream/dm32-nxdn-p25
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+      - name: Native v1.9.1 rotary regressions, compiler, size and simulator
+        run: python3 tools/build_v191_modular.py --source firmware-src --mask "$FF_MASK" --display "$FF_DISPLAY" --out modular-result
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FF_ARTIFACT }}
+          path: modular-result/
+          if-no-files-found: error
+          retention-days: 2
